@@ -227,7 +227,7 @@ dialog::backdrop{background:#0008}
 </div><div class="wrap copy">© 2026 FLSHOP · <button class="admlink" id="admopen">Espace vendeur</button></div></footer>
 <dialog id="adm"><form class="dl" id="admf">
 <h2>Ajouter un article</h2>
-<p class="meta">Les articles ajoutés ici restent sur ce téléphone uniquement.</p>
+<p class="meta">Les articles ajoutés ici sont visibles par tous les clients.</p>
 <div id="admlock"><label>Mot de passe<input type="password" id="admpw" autocomplete="off"></label></div>
 <div id="admbody" hidden>
 <label>Photo<input type="file" id="admimg" accept="image/*"></label>
@@ -260,6 +260,7 @@ dialog::backdrop{background:#0008}
 <button class="bar" id="bar">Voir mon panier <span id="bartotal">0 €</span></button>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
 const ICON = {
@@ -354,34 +355,52 @@ new MutationObserver(()=>document.querySelectorAll('.card:not(.reveal)').forEach
 $('flinks').innerHTML=cats.filter(c=>c!=='Tout').map(c=>`<a href="#boutique" data-c="${c}">${c}</a>`).join('');
 $('flinks').addEventListener('click',e=>{const c=e.target.dataset.c;if(c){cat=c;drawFilters();drawGrid();}});
 
-// Seller space: local to this device only (user's choice). shortcut: password is visible in the page source, it is not real protection; needs a backend to secure.
-const ADM_PW = 'flshop91', KEY = 'flshop-extra';
+// Seller space: articles stored in Supabase (free) so every visitor sees them. Fill these 3 values from the seller's Supabase project.
+const SUPA_URL = '', SUPA_KEY = '', ADMIN_EMAIL = ''; // the anon key is public by design; security comes from the database rules
+const db = SUPA_URL && window.supabase ? supabase.createClient(SUPA_URL, SUPA_KEY) : null;
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-let extra = []; try { extra = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
-const refresh = () => { cats = ['Tout', ...new Set(P.map(x => x.c))]; drawFilters(); drawGrid(); $('flinks').innerHTML = cats.filter(c => c !== 'Tout').map(c => `<a href="#boutique" data-c="${c}">${c}</a>`).join('');
- $('admlist').innerHTML = extra.map(x => `<div class="line"><span>${x.n} · ${eur(x.p)}</span><button type="button" class="q" data-del="${x.id}" aria-label="Supprimer ${x.n}">✕</button></div>`).join(''); };
-P.push(...extra);
+const refresh = () => { cats = ['Tout', ...new Set(P.map(x => x.c))]; if (!cats.includes(cat)) cat = 'Tout'; drawFilters(); drawGrid(); $('flinks').innerHTML = cats.filter(c => c !== 'Tout').map(c => `<a href="#boutique" data-c="${c}">${c}</a>`).join('');
+ $('admlist').innerHTML = P.map(x => `<div class="line"><span>${x.n} · ${eur(x.p)}</span><button type="button" class="q" data-del="${x.id}" aria-label="Supprimer ${x.n}">✕</button></div>`).join(''); };
+const load = async () => { if (!db) return;
+ const {data, error} = await db.from('articles').select('*').order('created_at', {ascending: false});
+ if (error) return toast('Articles indisponibles, réessaie plus tard');
+ P.splice(0, P.length, ...data.map(x => ({...x, s: x.s?.length ? x.s : undefined}))); refresh(); };
 let unlocked = false;
+const unlock = () => { unlocked = true; $('admlock').hidden = true; $('admbody').hidden = false; $('admgo').textContent = 'Ajouter au site'; refresh(); };
 $('dadd').onclick = e => { e.preventDefault(); menu(false); $('admopen').click(); };
-$('admopen').onclick = () => { $('adm').showModal(); (unlocked ? $('admn') : $('admpw')).focus(); };
+$('admopen').onclick = async () => { $('adm').showModal();
+ if (!db) return toast('Espace vendeur pas encore configuré');
+ if (!unlocked && (await db.auth.getSession()).data.session) unlock();
+ (unlocked ? $('admn') : $('admpw')).focus(); };
 $('admx').onclick = () => $('adm').close();
-const shrink = file => new Promise((ok, ko) => { const r = new FileReader(); r.onerror = ko; r.onload = () => { const im = new Image(); im.onerror = ko; im.onload = () => {
- const k = Math.min(1, 700 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
- c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .8)); }; im.src = r.result; }; r.readAsDataURL(file); });
+const shrink = file => new Promise((ok, ko) => { const im = new Image(), u = URL.createObjectURL(file); im.onerror = ko; im.onload = () => {
+ const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
+ c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : ko(), 'image/jpeg', .82); }; im.src = u; });
 $('admf').onsubmit = async e => {
  e.preventDefault();
- if (!unlocked) { if ($('admpw').value !== ADM_PW) return toast('Mot de passe incorrect'); unlocked = true; $('admlock').hidden = true; $('admbody').hidden = false; $('admgo').textContent = 'Ajouter au site'; refresh(); return $('admn').focus(); }
+ if (!db) return toast('Espace vendeur pas encore configuré');
+ if (!unlocked) { const {error} = await db.auth.signInWithPassword({email: ADMIN_EMAIL, password: $('admpw').value});
+  if (error) return toast('Mot de passe incorrect'); unlock(); return $('admn').focus(); }
  const f = $('admimg').files[0], n = $('admn').value.trim(), p = +$('admp').value;
  if (!f || !n || !(p > 0)) return toast('Photo, nom et prix obligatoires');
- let img; try { img = await shrink(f); } catch { return toast('Photo illisible'); }
- const s = $('adms').value.split(',').map(t => t.trim()).filter(Boolean).map(esc);
- const x = {id: 'x' + Date.now(), n: esc(n), c: esc($('admc').value), img, p, d: esc($('admd').value.trim()), s: s.length ? s : undefined};
- try { localStorage.setItem(KEY, JSON.stringify([...extra, x])); } catch { return toast('Plus de place sur ce téléphone, supprime un article'); }
- extra.push(x); P.push(x); refresh(); $('admf').reset(); $('adms').value = 'XS, S, M, L, XL'; toast(n + ' ajouté au site');
+ $('admgo').disabled = true; $('admgo').textContent = 'Envoi…';
+ try {
+  const id = 'x' + Date.now(), blob = await shrink(f).catch(() => { throw new Error('Photo illisible'); });
+  const up = await db.storage.from('photos').upload(id + '.jpg', blob, {contentType: 'image/jpeg'});
+  if (up.error) throw new Error('Envoi de la photo impossible');
+  const img = db.storage.from('photos').getPublicUrl(id + '.jpg').data.publicUrl;
+  const s = $('adms').value.split(',').map(t => esc(t.trim())).filter(Boolean);
+  const {error} = await db.from('articles').insert({id, n: esc(n), c: esc($('admc').value), p, s, d: esc($('admd').value.trim()), img});
+  if (error) { await db.storage.from('photos').remove([id + '.jpg']); throw new Error('Enregistrement impossible'); }
+  $('admf').reset(); $('adms').value = 'XS, S, M, L, XL'; toast(n + ' ajouté, visible par tous'); await load();
+ } catch (err) { toast(err.message || 'Erreur, réessaie'); }
+ $('admgo').disabled = false; $('admgo').textContent = 'Ajouter au site';
 };
-$('admlist').addEventListener('click', e => { const id = e.target.dataset.del; if (!id) return;
- extra = extra.filter(x => x.id !== id); P.splice(P.findIndex(x => x.id === id), 1); localStorage.setItem(KEY, JSON.stringify(extra)); refresh(); });
-refresh();
+$('admlist').addEventListener('click', async e => { const id = e.target.dataset.del; if (!id || !confirm('Supprimer cet article du site ?')) return;
+ const {error} = await db.from('articles').delete().eq('id', id);
+ if (error) return toast('Suppression impossible');
+ await db.storage.from('photos').remove([id + '.jpg']); toast('Article supprimé'); await load(); });
+refresh(); load();
 const PAYPAL = ''; // shortcut: PayPal.me username of the seller, empty hides PayPal until it is set
 if (!PAYPAL) { $('pay-pp').disabled = true; $('pay-pp').nextElementSibling.querySelector('small').textContent = 'Bientôt disponible'; }
 const orderText = () => 'Commande FLSHOP :\n' + cart.map(l => `- ${l.q} x ${l.n} (${l.s}) : ${eur(l.p * l.q)}`).join('\n') + '\nTotal : ' + $('total').textContent;
