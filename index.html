@@ -228,7 +228,7 @@ dialog::backdrop{background:#0008}
 <dialog id="adm"><form class="dl" id="admf">
 <h2>Ajouter un article</h2>
 <p class="meta">Les articles ajoutés ici sont visibles par tous les clients.</p>
-<div id="admlock"><label>Email<input type="email" id="admem" autocomplete="username"></label><label>Mot de passe<input type="password" id="admpw" autocomplete="current-password"></label></div>
+<div id="admlock"><label>Mot de passe<input type="password" id="admpw" autocomplete="current-password"></label></div>
 <div id="admbody" hidden>
 <label>Photo<input type="file" id="admimg" accept="image/*"></label>
 <label>Nom<input id="admn" maxlength="60"></label>
@@ -355,8 +355,8 @@ new MutationObserver(()=>document.querySelectorAll('.card:not(.reveal)').forEach
 $('flinks').innerHTML=cats.filter(c=>c!=='Tout').map(c=>`<a href="#boutique" data-c="${c}">${c}</a>`).join('');
 $('flinks').addEventListener('click',e=>{const c=e.target.dataset.c;if(c){cat=c;drawFilters();drawGrid();}});
 
-// Seller space: articles stored in Supabase (free) so every visitor sees them. Fill these 2 values from the seller's Supabase project.
-const SUPA_URL = 'https://tnhlicqnipossmezviak.supabase.co', SUPA_KEY = 'sb_publishable_8CBfF3Yo1RFfJWutXHDZ6w_Lt4VteJA'; // the anon key is public by design; security comes from the database rules
+// Seller space: articles stored in Supabase (free) so every visitor sees them. Fill these 3 values from the seller's Supabase project.
+const SUPA_URL = 'https://tnhlicqnipossmezviak.supabase.co', SUPA_KEY = 'sb_publishable_8CBfF3Yo1RFfJWutXHDZ6w_Lt4VteJA', ADMIN_EMAIL = 'vendeur@flshop91.fr'; // seller account created in Supabase > Authentication // the anon key is public by design; security comes from the database rules
 const db = SUPA_URL && window.supabase ? supabase.createClient(SUPA_URL, SUPA_KEY) : null;
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const refresh = () => { cats = ['Tout', ...new Set(P.map(x => x.c))]; if (!cats.includes(cat)) cat = 'Tout'; drawFilters(); drawGrid(); $('flinks').innerHTML = cats.filter(c => c !== 'Tout').map(c => `<a href="#boutique" data-c="${c}">${c}</a>`).join('');
@@ -371,7 +371,7 @@ $('dadd').onclick = e => { e.preventDefault(); menu(false); $('admopen').click()
 $('admopen').onclick = async () => { $('adm').showModal();
  if (!db) return toast('Espace vendeur pas encore configuré');
  if (!unlocked && (await db.auth.getSession()).data.session) unlock();
- (unlocked ? $('admn') : $('admem')).focus(); };
+ (unlocked ? $('admn') : $('admpw')).focus(); };
 $('admx').onclick = () => $('adm').close();
 const shrink = file => new Promise((ok, ko) => { const im = new Image(), u = URL.createObjectURL(file); im.onerror = ko; im.onload = () => {
  const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
@@ -379,8 +379,8 @@ const shrink = file => new Promise((ok, ko) => { const im = new Image(), u = URL
 $('admf').onsubmit = async e => {
  e.preventDefault();
  if (!db) return toast('Espace vendeur pas encore configuré');
- if (!unlocked) { const {error} = await db.auth.signInWithPassword({email: $('admem').value.trim(), password: $('admpw').value});
-  if (error) return toast('Email ou mot de passe incorrect'); unlock(); return $('admn').focus(); }
+ if (!unlocked) { const {error} = await db.auth.signInWithPassword({email: ADMIN_EMAIL, password: $('admpw').value});
+  if (error) return toast('Mot de passe incorrect'); unlock(); return $('admn').focus(); }
  const f = $('admimg').files[0], n = $('admn').value.trim(), p = +$('admp').value;
  if (!f || !n || !(p > 0)) return toast('Photo, nom et prix obligatoires');
  $('admgo').disabled = true; $('admgo').textContent = 'Envoi…';
