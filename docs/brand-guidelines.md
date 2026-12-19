@@ -27,7 +27,7 @@ Texte blanc seulement sur `#7c3aed` ou plus foncé (contraste suffisant).
 
 ## Typographie
 - **Titres et logo :** Unbounded, 800 à 900
-- **Texte :** Inter, 400 à 700, 16 px minimum
+- **Texte :** Figtree, 400 à 700, 16 px minimum
 
 ## Ton
 - On **tutoie** le client : « Ajoute », « Ton panier », « Paie comme tu veux ».
