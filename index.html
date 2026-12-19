@@ -382,7 +382,7 @@ $('admf').onsubmit = async e => {
  e.preventDefault();
  if (!db) return toast('Espace vendeur pas encore configuré');
  if (!unlocked) { const {error} = await db.auth.signInWithPassword({email: ADMIN_EMAIL, password: $('admpw').value});
-  if (error) return toast('Mot de passe incorrect'); unlock(); return $('admn').focus(); }
+  if (error) return toast(error.status === 400 ? 'Mot de passe incorrect' : 'Connexion impossible : ouvre le site Cloudflare (pas le lien Claude)'); unlock(); return $('admn').focus(); }
  const f = $('admimg').files[0], n = $('admn').value.trim(), p = +$('admp').value;
  if (!f || !n || !(p > 0)) return toast('Photo, nom et prix obligatoires');
  $('admgo').disabled = true; $('admgo').textContent = 'Envoi…';
