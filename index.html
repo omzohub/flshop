@@ -303,7 +303,7 @@ const drawCart = () => {
  $('total').textContent = $('bartotal').textContent = eur(cart.reduce((a, l) => a + l.p * l.q, 0));
  window.claude?.hot?.snapshot?.(() => ({cart, cat, pick}));
 };
-const toast = m => { $('toast').textContent = m; $('toast').classList.add('on'); setTimeout(() => $('toast').classList.remove('on'), 2200); };
+const toast = m => { (document.querySelector('dialog[open]') || document.body).append($('toast')); $('toast').textContent = m; $('toast').classList.add('on'); setTimeout(() => $('toast').classList.remove('on'), 2200); };
 
 $('filters').addEventListener('click', e => { const c = e.target.dataset.c; if (c) { cat = c; drawFilters(); drawGrid(); } });
 const addItem = id => {
@@ -357,52 +357,72 @@ new MutationObserver(()=>document.querySelectorAll('.card:not(.reveal)').forEach
 $('flinks').innerHTML=cats.filter(c=>c!=='Tout').map(c=>`<a href="#boutique" data-c="${c}">${c}</a>`).join('');
 $('flinks').addEventListener('click',e=>{const c=e.target.dataset.c;if(c){cat=c;drawFilters();drawGrid();}});
 
-// Seller space: articles stored in Supabase (free) so every visitor sees them. Fill these 3 values from the seller's Supabase project.
-const SUPA_URL = 'https://tnhlicqnipossmezviak.supabase.co', SUPA_KEY = 'sb_publishable_8CBfF3Yo1RFfJWutXHDZ6w_Lt4VteJA', ADMIN_EMAIL = 'vendeur@flshop91.fr'; // seller account created in Supabase > Authentication // the anon key is public by design; security comes from the database rules
-const db = SUPA_URL && window.supabase ? supabase.createClient(SUPA_URL, SUPA_KEY) : null;
-const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+// Seller space. Articles live in Supabase. Public site: Supabase REST + seller login. Claude link (blocks outside requests): the owner's Supabase connector via SQL.
+const SUPA_URL = 'https://tnhlicqnipossmezviak.supabase.co', SUPA_KEY = 'sb_publishable_8CBfF3Yo1RFfJWutXHDZ6w_Lt4VteJA', ADMIN_EMAIL = 'vendeur@flshop91.fr', PROJECT = 'tnhlicqnipossmezviak';
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const lit = v => "'" + String(v).replace(/'/g, "''") + "'";
+const sb = SUPA_URL && window.supabase ? supabase.createClient(SUPA_URL, SUPA_KEY) : null;
+let api = null;
+const rest = sb && {
+ list: async () => { const {data, error} = await sb.from('articles').select('*').order('created_at', {ascending: false}); if (error) throw error; return data; },
+ login: async pw => { const {error} = await sb.auth.signInWithPassword({email: ADMIN_EMAIL, password: pw}); if (error) throw new Error(error.status === 400 ? 'Mot de passe incorrect' : 'Connexion impossible, réessaie'); },
+ session: async () => !!(await sb.auth.getSession()).data.session,
+ add: async x => { const {error} = await sb.from('articles').insert(x); if (error) throw error; },
+ del: async id => { const {error} = await sb.from('articles').delete().eq('id', id); if (error) throw error; }
+};
+const viaConnector = async () => { const m = await window.claude?.use?.('mcp'); if (!m) return null;
+ const sql = async q => { const r = await m.callTool('Supabase', 'execute_sql', {project_id: PROJECT, query: q});
+  const pick = p => { if (typeof p === 'string') try { p = JSON.parse(p); } catch { return p; } return typeof p === 'string' ? p : p?.result ?? ''; };
+  const t = [r.payload, ...(r.result?.content || r.content || []).map(c => c.text)].map(pick).find(p => p) || '';
+  const body = (t.match(/<untrusted-data-[^>]+>\s*([\s\S]*?)\s*<\/untrusted-data/) || [, t])[1];
+  return JSON.parse(body); };
+ return {
+  list: () => sql('select * from public.articles order by created_at desc'),
+  login: async pw => { const [r] = await sql(`select encrypted_password = extensions.crypt(${lit(pw)}, encrypted_password) as ok from auth.users where email = ${lit(ADMIN_EMAIL)}`); if (!r?.ok) throw new Error('Mot de passe incorrect'); },
+  session: async () => false,
+  add: x => sql(`insert into public.articles select * from jsonb_populate_record(null::public.articles, ${lit(JSON.stringify(x))}::jsonb)`),
+  del: id => sql(`delete from public.articles where id = ${lit(id)}`)
+ }; };
 const refresh = () => { cats = ['Tout', ...new Set(P.map(x => x.c))]; if (!cats.includes(cat)) cat = 'Tout'; drawFilters(); drawGrid(); $('flinks').innerHTML = cats.filter(c => c !== 'Tout').map(c => `<a href="#boutique" data-c="${c}">${c}</a>`).join('');
  $('admlist').innerHTML = P.map(x => `<div class="line"><span>${x.n} · ${eur(x.p)}</span><button type="button" class="q" data-del="${x.id}" aria-label="Supprimer ${x.n}">✕</button></div>`).join(''); };
-const load = async () => { if (!db) return;
- const {data, error} = await db.from('articles').select('*').order('created_at', {ascending: false});
- if (error) return toast('Articles indisponibles, réessaie plus tard');
- P.splice(0, P.length, ...data.map(x => ({...x, id: esc(x.id), n: esc(x.n), c: esc(x.c), d: esc(x.d || ''), img: encodeURI(x.img), s: x.s?.length ? x.s.map(esc) : undefined}))); refresh(); };
+const load = async () => { if (!api) return;
+ let data; try { data = await api.list(); } catch { return toast('Articles indisponibles, réessaie plus tard'); }
+ P.splice(0, P.length, ...data.filter(x => String(x.img).startsWith('data:image/jpeg;base64,')).map(x => ({id: esc(x.id), n: esc(x.n), c: esc(x.c), d: esc(x.d), p: +x.p, img: x.img, s: x.s?.length ? x.s.map(esc) : undefined})));
+ refresh(); };
 let unlocked = false;
 const unlock = () => { unlocked = true; $('admlock').hidden = true; $('admbody').hidden = false; $('admgo').textContent = 'Ajouter au site'; refresh(); };
 $('dadd').onclick = e => { e.preventDefault(); menu(false); $('admopen').click(); };
 $('admopen').onclick = async () => { $('adm').showModal();
- if (!db) return toast('Espace vendeur pas encore configuré');
- if (!unlocked && (await db.auth.getSession()).data.session) unlock();
+ if (!api) return toast('Espace vendeur indisponible ici');
+ if (!unlocked && await api.session()) unlock();
  (unlocked ? $('admn') : $('admpw')).focus(); };
 $('admx').onclick = () => $('adm').close();
+// photo kept small (600 px JPEG) because it is stored in the row itself: the Claude link cannot load outside images
 const shrink = file => new Promise((ok, ko) => { const im = new Image(), u = URL.createObjectURL(file); im.onerror = ko; im.onload = () => {
- const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
- c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : ko(), 'image/jpeg', .82); }; im.src = u; });
+ const k = Math.min(1, 600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
+ c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .75)); }; im.src = u; });
 $('admf').onsubmit = async e => {
  e.preventDefault();
- if (!db) return toast('Espace vendeur pas encore configuré');
- if (!unlocked) { const {error} = await db.auth.signInWithPassword({email: ADMIN_EMAIL, password: $('admpw').value});
-  if (error) return toast(error.status === 400 ? 'Mot de passe incorrect' : 'Connexion impossible : ouvre le site Cloudflare (pas le lien Claude)'); unlock(); return $('admn').focus(); }
+ if (!api) return toast('Espace vendeur indisponible ici');
+ if (!unlocked) { try { await api.login($('admpw').value); } catch (err) { return toast(err.message); } unlock(); return $('admn').focus(); }
  const f = $('admimg').files[0], n = $('admn').value.trim(), p = +$('admp').value;
  if (!f || !n || !(p > 0)) return toast('Photo, nom et prix obligatoires');
  $('admgo').disabled = true; $('admgo').textContent = 'Envoi…';
  try {
-  const id = 'x' + Date.now(), blob = await shrink(f).catch(() => { throw new Error('Photo illisible'); });
-  const up = await db.storage.from('photos').upload(id + '.jpg', blob, {contentType: 'image/jpeg'});
-  if (up.error) throw new Error('Envoi de la photo impossible');
-  const img = db.storage.from('photos').getPublicUrl(id + '.jpg').data.publicUrl;
+  const img = await shrink(f).catch(() => { throw new Error('Photo illisible'); });
   const s = $('adms').value.split(',').map(t => t.trim()).filter(Boolean);
-  const {error} = await db.from('articles').insert({id, n, c: $('admc').value, p, s, d: $('admd').value.trim(), img});
-  if (error) { await db.storage.from('photos').remove([id + '.jpg']); throw new Error('Enregistrement impossible'); }
+  await api.add({id: 'x' + Date.now(), n, c: $('admc').value, p, s, d: $('admd').value.trim(), img}).catch(() => { throw new Error('Enregistrement impossible'); });
   $('admf').reset(); $('adms').value = 'XS, S, M, L, XL'; toast(n + ' ajouté, visible par tous'); await load();
  } catch (err) { toast(err.message || 'Erreur, réessaie'); }
  $('admgo').disabled = false; $('admgo').textContent = 'Ajouter au site';
 };
-$('admlist').addEventListener('click', async e => { const id = e.target.dataset.del; if (!id || !confirm('Supprimer cet article du site ?')) return;
- const {error} = await db.from('articles').delete().eq('id', id);
- if (error) return toast('Suppression impossible');
- await db.storage.from('photos').remove([id + '.jpg']); toast('Article supprimé'); await load(); });
-refresh(); load();
+let armed = null; // two taps to delete: confirm() is blocked on the Claude link
+$('admlist').addEventListener('click', async e => { const b = e.target.closest('[data-del]'); if (!b) return;
+ if (armed !== b.dataset.del) { armed = b.dataset.del; return toast('Appuie encore sur ✕ pour supprimer'); }
+ armed = null; try { await api.del(b.dataset.del); toast('Article supprimé'); await load(); } catch { toast('Suppression impossible'); } });
+refresh();
+api = window.claude?.use ? null : rest; // on the Claude link, outside requests are blocked: use the connector
+(async () => { if (!api) api = await viaConnector().catch(() => null); load(); })();
 const PAYPAL = ''; // shortcut: PayPal.me username of the seller, empty hides PayPal until it is set
 if (!PAYPAL) { $('pay-pp').disabled = true; $('pay-pp').nextElementSibling.querySelector('small').textContent = 'Bientôt disponible'; }
 const orderText = () => 'Commande FLSHOP :\n' + cart.map(l => `- ${l.q} x ${l.n} (${l.s}) : ${eur(l.p * l.q)}`).join('\n') + '\nTotal : ' + $('total').textContent;
