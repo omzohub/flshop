@@ -380,7 +380,7 @@ const viaConnector = async () => { const m = await window.claude?.use?.('mcp'); 
  const sql = async q => { const r = await m.callTool('Supabase', 'execute_sql', {project_id: PROJECT, query: q});
   const pick = p => { if (typeof p === 'string') try { p = JSON.parse(p); } catch { return p; } return typeof p === 'string' ? p : p?.result ?? ''; };
   const t = [r.payload, ...(r.result?.content || r.content || []).map(c => c.text)].map(pick).find(p => p) || '';
-  const body = (t.match(/<untrusted-data-[^>]+>\s*([\s\S]*?)\s*<\/untrusted-data/) || [, t])[1];
+  const body = (t.match(/<untrusted-data-([\w-]+)>\s*\n([\s\S]*?)\n\s*<\/untrusted-data-\1>/) || [, , t])[2];
   return JSON.parse(body); };
  return {
   list: () => sql('select * from public.articles order by created_at desc'),
