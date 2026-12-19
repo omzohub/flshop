@@ -49,7 +49,7 @@ summary{cursor:pointer;font-weight:800;min-height:28px}
 .stage{position:sticky;top:64px;height:calc(100svh - 64px);overflow:hidden;display:grid;align-items:center}
 .stage .ghost{position:absolute;inset:auto 0;text-align:center;font:800 clamp(90px,22vw,320px)/1 Unbounded,sans-serif;color:transparent;-webkit-text-stroke:2px #7c3aed55;transform:translateX(calc(var(--p,0)*-30%));white-space:nowrap}
 .prod{position:absolute;left:50%;top:50%;width:min(46vh,70vw);aspect-ratio:1;transform:translate(-50%,-50%) perspective(900px) rotateY(calc(var(--p,0)*30deg - 15deg)) scale(calc(.85 + var(--p,0)*.3))}
-.prod img{width:100%;height:100%;object-fit:cover;border-radius:18px;box-shadow:0 30px 40px -10px #000}
+.prod svg{width:100%;height:100%;filter:drop-shadow(0 30px 40px #000)}
 .glow{position:absolute;left:10%;right:10%;bottom:-6%;height:22%;border-radius:50%;background:#000;filter:blur(14px);opacity:.7;z-index:-1}
 .scenes{position:relative;max-width:1240px;width:100%;margin:auto;padding:0 20px;height:100%}
 .sc{position:absolute;left:20px;top:50%;transform:translateY(-50%);max-width:min(440px,90vw);opacity:0;transition:opacity .5s,transform .5s}
@@ -135,6 +135,7 @@ section h2{font-size:clamp(36px,5vw,52px);margin-bottom:8px}
 .card select{background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:0 12px;margin-left:auto}
 .add:hover{background:#6d28d9}
 .add{background:var(--cta);color:#fff;border:0;font-weight:800;width:100%}
+a.add{display:grid;place-items:center;text-decoration:none;min-height:48px;border-radius:999px}
 .tag{align-self:flex-start;background:var(--cta);color:#fff;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px}
 .note{font-size:13px;opacity:.7}
 .how{background:#120d1c;color:var(--ink)}
@@ -168,18 +169,18 @@ dialog::backdrop{background:#0008}
 </head>
 <body>
 <div class="intro" id="intro" aria-hidden="true"><b>FLSHOP</b><small>Équipé pour l'élite</small></div>
-<nav class="drawer" id="drawer" aria-label="Catégories"><div class="dhead"><span class="logo"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M14 34l5-20h14l-1 4h-9.5l-1 4H29l-1 4h-7.5l-2 8z" fill="#fff"/><path d="M27 34l5-20h4l-4 16h7l-1 4z" fill="#fff" opacity=".85"/><path d="M6 20h6M4 26h7M7 32h4" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/></svg>FLSHOP</span><button class="x" id="dclose" aria-label="Fermer">×</button></div><div id="dlist"></div></nav><div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer" aria-label="Catégories"><div class="dhead"><span class="logo"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M14 34l5-20h14l-1 4h-9.5l-1 4H29l-1 4h-7.5l-2 8z" fill="#fff"/><path d="M27 34l5-20h4l-4 16h7l-1 4z" fill="#fff" opacity=".85"/><path d="M6 20h6M4 26h7M7 32h4" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/></svg>FLSHOP</span><button class="x" id="dclose" aria-label="Fermer">×</button></div><div id="dlist"></div><a href="#" id="dadd">+ Ajouter un article<span>Vendeur</span></a></nav><div class="scrim" id="scrim"></div>
 <header><div class="wrap"><button class="burger" id="burger" aria-label="Catégories" aria-expanded="false" aria-controls="drawer"><i></i><i></i><i></i></button><a class="logo" href="#top"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M14 34l5-20h14l-1 4h-9.5l-1 4H29l-1 4h-7.5l-2 8z" fill="#fff"/><path d="M27 34l5-20h4l-4 16h7l-1 4z" fill="#fff" opacity=".85"/><path d="M6 20h6M4 26h7M7 32h4" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/></svg>FLSHOP</a><nav><a href="#boutique">Boutique</a><a href="#infos">Tailles</a><a href="#commander">Commander</a></nav><button class="cartbtn" id="open">Panier · <span id="count">0</span></button></div></header>
 
-<section class="story" id="top" aria-label="Demi-zip running">
+<section class="story" id="top" aria-label="FLSHOP">
 <div class="stage">
 <div class="ghost" aria-hidden="true">RUNNING</div>
-<div class="prod" aria-hidden="true"><img src="img/rd-halfzip.jpg" alt=""><i class="glow"></i></div>
+<div class="prod" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M14 34l5-20h14l-1 4h-9.5l-1 4H29l-1 4h-7.5l-2 8z" fill="#fff"/><path d="M27 34l5-20h4l-4 16h7l-1 4z" fill="#fff" opacity=".85"/><path d="M6 20h6M4 26h7M7 32h4" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/></svg><i class="glow"></i></div>
 <div class="scenes">
-<div class="sc"><b class="big">22€</b><h1>Demi-zip running.<br>Taillé pour l'élite.</h1><p>Le haut demi-zip noir, motifs réfléchissants. Disponible maintenant chez FLSHOP.</p></div>
+<div class="sc"><b class="big">FL</b><h1>FLSHOP.<br>Taillé pour l'élite.</h1><p>Vêtements running, commande directe sur Snap.</p></div>
 <div class="sc"><b class="big">5</b><h2>Tailles.<br>De XS à XL.</h2><p>Choisis la tienne, et regarde le guide des tailles en cas de doute.</p></div>
-<div class="sc"><b class="big">1</b><h2>Article.<br>En stock.</h2><p>Les nouveautés arrivent sur Snap : fl.shop91.</p></div>
-<div class="sc"><b class="big">3</b><h2>Étapes.<br>Commande sur Snap.</h2><p>Panier, copie, message. C'est tout.</p><button class="add" id="spotadd">Ajouter le demi-zip · taille M</button></div>
+<div class="sc"><b class="big">@</b><h2>Nouveautés.<br>Sur Snap.</h2><p>Suis fl.shop91 pour voir les arrivages.</p></div>
+<div class="sc"><b class="big">3</b><h2>Étapes.<br>Commande sur Snap.</h2><p>Panier, copie, message. C'est tout.</p><a class="add" href="#boutique">Voir la boutique</a></div>
 </div>
 <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 </div>
@@ -273,7 +274,6 @@ const ICON = {
 };
 const SIZES = ['XS','S','M','L','XL'];
 const P = [
- {id:'rd-halfzip',n:'Haut demi-zip running',c:'Hauts',img:'img/rd-halfzip.jpg',p:22,t:'En stock',d:'Noir, motifs réfléchissants sur les manches'},
 ];
 const $ = id => document.getElementById(id);
 const eur = n => n + ' €';
@@ -290,7 +290,7 @@ const drawGrid = () => $('grid').innerHTML = (P.filter(x => (cat === 'Tout' || x
   <span class="price">${eur(x.p)}</span>
   <div class="sizes" role="group" aria-label="Taille">${(x.s || SIZES).map(s => `<button data-sz="${s}" data-for="${x.id}" aria-pressed="${size(x) === s}">${s}</button>`).join('')}</div>
   <button class="add" data-id="${x.id}">Ajouter au panier</button>
- </article>`).join('') || '<p class="empty">Aucun article trouvé.</p>');
+ </article>`).join('') || `<p class="empty">${P.length ? 'Aucun article trouvé.' : 'Aucun article pour le moment. Les nouveautés arrivent sur Snap : fl.shop91.'}</p>`);
 
 const drawCart = () => {
  $('count').textContent = cart.reduce((a, l) => a + l.q, 0);
@@ -315,7 +315,6 @@ $('grid').addEventListener('click', e => {
  if (d.id) addItem(d.id);
 });
 $('q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); drawGrid(); });
-$('spotadd').onclick = () => { pick['rd-halfzip'] = 'M'; addItem('rd-halfzip'); };
 $('lines').addEventListener('click', e => {
  const k = e.target.dataset.k; if (k === undefined) return;
  cart[k].q += +e.target.dataset.d; cart = cart.filter(l => l.q > 0); drawCart();
@@ -363,6 +362,7 @@ const refresh = () => { cats = ['Tout', ...new Set(P.map(x => x.c))]; drawFilter
  $('admlist').innerHTML = extra.map(x => `<div class="line"><span>${x.n} · ${eur(x.p)}</span><button type="button" class="q" data-del="${x.id}" aria-label="Supprimer ${x.n}">✕</button></div>`).join(''); };
 P.push(...extra);
 let unlocked = false;
+$('dadd').onclick = e => { e.preventDefault(); menu(false); $('admopen').click(); };
 $('admopen').onclick = () => { $('adm').showModal(); (unlocked ? $('admn') : $('admpw')).focus(); };
 $('admx').onclick = () => $('adm').close();
 const shrink = file => new Promise((ok, ko) => { const r = new FileReader(); r.onerror = ko; r.onload = () => { const im = new Image(); im.onerror = ko; im.onload = () => {
