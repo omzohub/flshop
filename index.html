@@ -51,7 +51,11 @@ summary{cursor:pointer;font-weight:800;min-height:28px}
 .stage{position:sticky;top:64px;height:calc(100svh - 64px);overflow:hidden;display:grid;align-items:center}
 .stage .ghost{position:absolute;inset:auto 0;text-align:center;font:800 clamp(90px,22vw,320px)/1 Unbounded,sans-serif;color:transparent;-webkit-text-stroke:2px #7c3aed55;transform:translateX(calc(var(--p,0)*-30%));white-space:nowrap}
 .prod{position:absolute;left:50%;top:50%;width:min(46vh,70vw);aspect-ratio:1;transform:translate(-50%,-50%) perspective(900px) rotateY(calc(var(--p,0)*30deg - 15deg)) scale(calc(.85 + var(--p,0)*.3))}
-.prod svg{width:100%;height:100%;filter:drop-shadow(0 30px 40px #000)}
+.prod{z-index:2;display:grid;place-items:center;align-content:center;gap:6px;border-radius:28px;background:#15111f;border:1px solid #3a2f55;box-shadow:0 30px 50px -20px #000;text-decoration:none;color:var(--ink)}
+.prod .spin{width:48%;perspective:600px}.prod .spin svg{width:100%;display:block;animation:turn 5s linear infinite;transform-style:preserve-3d}
+@keyframes turn{to{transform:rotateY(360deg)}}
+.prod b{font:800 clamp(18px,4.5vw,28px) Unbounded,sans-serif;margin-top:8px}.prod small{opacity:.65;font-size:14px}
+.prod:hover{border-color:#8b7bb8}
 .glow{position:absolute;left:10%;right:10%;bottom:-6%;height:22%;border-radius:50%;background:#000;filter:blur(14px);opacity:.7;z-index:-1}
 .scenes{position:relative;max-width:1240px;width:100%;margin:auto;padding:0 20px;height:100%}
 .sc{position:absolute;left:20px;top:50%;transform:translateY(-50%);max-width:min(440px,90vw);opacity:0;transition:opacity .5s,transform .5s}
@@ -68,7 +72,9 @@ html{background:#0a0a0f;scrollbar-color:#2c2440 #0a0a0f}::selection{background:#
 .card{background:#13101c;border:1px solid var(--line);box-shadow:none}.card:hover{border-color:#7c3aed}
 .intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#050507;transition:opacity .7s .2s,visibility .9s;cursor:pointer}
 .intro.out{opacity:0;visibility:hidden}
-.intro b{font:900 clamp(56px,17vw,220px)/1 Unbounded,sans-serif;letter-spacing:-.05em;color:#fff;animation:rise .9s cubic-bezier(.16,1,.3,1) both}
+.intro b{font:900 clamp(56px,17vw,220px)/1 Unbounded,sans-serif;letter-spacing:-.05em;color:#fff;display:flex}
+.intro i{font-style:normal;display:inline-block;animation:gather 1.3s var(--d) cubic-bezier(.16,1,.3,1) both}
+@keyframes gather{from{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.3);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 .intro small{position:absolute;bottom:40px;opacity:.6;font-size:15px;animation:rise .9s .4s both}
 @keyframes rise{from{opacity:0;transform:translateY(30px) scale(.94)}}
 .burger{width:44px;height:44px;border:0;background:transparent;display:grid;place-content:center;gap:5px;padding:0;margin-left:-8px}
@@ -170,14 +176,14 @@ dialog::backdrop{background:#0008}
 </style>
 </head>
 <body>
-<div class="intro" id="intro" aria-hidden="true"><b>FLSHOP</b><small>Équipé pour l'élite</small></div>
+<div class="intro" id="intro" aria-hidden="true"><b><i style="--x:-19vw;--y:-26vh;--r:256deg;--d:0.00s">F</i><i style="--x:-54vw;--y:-36vh;--r:-183deg;--d:0.08s">L</i><i style="--x:14vw;--y:-38vh;--r:-99deg;--d:0.16s">S</i><i style="--x:-49vw;--y:10vh;--r:107deg;--d:0.24s">H</i><i style="--x:-30vw;--y:-34vh;--r:105deg;--d:0.32s">O</i><i style="--x:45vw;--y:27vh;--r:-147deg;--d:0.40s">P</i></b><small>Équipé pour l'élite</small></div>
 <nav class="drawer" id="drawer" aria-label="Catégories"><div class="dhead"><span class="logo"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M14 34l5-20h14l-1 4h-9.5l-1 4H29l-1 4h-7.5l-2 8z" fill="#fff"/><path d="M27 34l5-20h4l-4 16h7l-1 4z" fill="#fff" opacity=".85"/><path d="M6 20h6M4 26h7M7 32h4" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/></svg>FLSHOP</span><button class="x" id="dclose" aria-label="Fermer">×</button></div><div id="dlist"></div><a href="#" id="dadd">+ Ajouter un article<span>Vendeur</span></a></nav><div class="scrim" id="scrim"></div>
 <header><div class="wrap"><button class="burger" id="burger" aria-label="Catégories" aria-expanded="false" aria-controls="drawer"><i></i><i></i><i></i></button><a class="logo" href="#top"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M14 34l5-20h14l-1 4h-9.5l-1 4H29l-1 4h-7.5l-2 8z" fill="#fff"/><path d="M27 34l5-20h4l-4 16h7l-1 4z" fill="#fff" opacity=".85"/><path d="M6 20h6M4 26h7M7 32h4" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/></svg>FLSHOP</a><nav><a href="#boutique">Boutique</a><a href="#infos">Tailles</a><a href="#commander">Commander</a></nav><button class="cartbtn" id="open">Panier · <span id="count">0</span></button></div></header>
 
 <section class="story" id="top" aria-label="FLSHOP">
 <div class="stage">
 <div class="ghost" aria-hidden="true">RUNNING</div>
-<div class="prod" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M14 34l5-20h14l-1 4h-9.5l-1 4H29l-1 4h-7.5l-2 8z" fill="#fff"/><path d="M27 34l5-20h4l-4 16h7l-1 4z" fill="#fff" opacity=".85"/><path d="M6 20h6M4 26h7M7 32h4" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/></svg><i class="glow"></i></div>
+<a class="prod" href="https://www.snapchat.com/add/fl.shop91" aria-label="Ajouter fl.shop91 sur Snapchat"><span class="spin"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8c-18 0-30 13-30 31v10l-8 4c-3 2-2 5 1 6l9 3c-3 7-8 13-15 16-3 1-2 5 1 6 5 1 9 2 10 4 1 3 2 5 5 5 4 0 8-2 13 1 5 4 9 6 14 6s9-2 14-6c5-3 9-1 13-1 3 0 4-2 5-5 1-2 5-3 10-4 3-1 4-5 1-6-7-3-12-9-15-16l9-3c3-1 4-4 1-6l-8-4V39C80 21 68 8 50 8z" fill="#c9bdf0"/></svg></span><b>fl.shop91</b><small>Ajoute-moi sur Snap</small></a>
 <div class="scenes">
 <div class="sc"><b class="big">FL</b><h1>FLSHOP.<br>Taillé pour l'élite.</h1><p>Vêtements running, commande directe sur Snap.</p></div>
 <div class="sc"><b class="big">5</b><h2>Tailles.<br>De XS à XL.</h2><p>Choisis la tienne, et regarde le guide des tailles en cas de doute.</p></div>
@@ -336,7 +342,7 @@ const onScroll=()=>{const r=st.getBoundingClientRect(), pr=Math.min(1,Math.max(0
  st.style.setProperty('--p',pr); const k=Math.min(scs.length-1,Math.floor(pr*scs.length));
  scs.forEach((e,i)=>e.classList.toggle('on',i===k)); document.getElementById('bar').classList.toggle('hide',r.bottom>innerHeight); dots.forEach((e,i)=>e.classList.toggle('on',i===k));};
 addEventListener('scroll',onScroll,{passive:true}); onScroll();
-const intro=$('intro'), hideIntro=()=>intro.classList.add('out'); intro.onclick=hideIntro; setTimeout(hideIntro,2300);
+const intro=$('intro'), hideIntro=()=>intro.classList.add('out'); intro.onclick=hideIntro; setTimeout(hideIntro,2800);
 const dr=$('drawer'), sc=$('scrim');
 const menu=o=>{dr.classList.toggle('open',o);sc.classList.toggle('open',o);$('burger').setAttribute('aria-expanded',o);if(o)$('dclose').focus();};
 const drawMenu=()=>$('dlist').innerHTML=cats.map(c=>`<a href="#boutique" data-c="${c}" aria-current="${c===cat}">${c}<span>${c==='Tout'?P.length:P.filter(x=>x.c===c).length}</span></a>`).join('');
