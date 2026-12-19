@@ -111,7 +111,7 @@ footer p{opacity:.65;font-size:14px;max-width:28em}
 #qv[open]{animation:up .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .qimg{aspect-ratio:1;background:linear-gradient(135deg,#7c3aed,#4c1d95);display:grid;place-items:center}
-.qimg img{width:100%;height:100%;object-fit:cover}.qimg svg{width:60%}
+.qimg svg{width:60%}
 .qbody{padding:20px;display:grid;gap:12px}
 .qbody h3{font-size:24px}.qbody .tag{justify-self:start}
 @media(min-width:760px){#qv{margin:auto;border-radius:24px}}
@@ -135,7 +135,7 @@ section h2{font-size:clamp(36px,5vw,52px);margin-bottom:8px}
 .card:hover{transform:translateY(-4px)}
 .card:nth-child(3n+2) .pic{background:linear-gradient(135deg,#a855f7,#6d28d9)}.card:nth-child(3n) .pic{background:linear-gradient(135deg,#1c1726,#2c2440)}
 .card .pic{background:linear-gradient(135deg,#7c3aed,#4c1d95);border-radius:16px;aspect-ratio:1;display:grid;place-items:center}
-.card .pic svg{width:70%}.card .pic{overflow:hidden}.card .pic img{width:100%;height:100%;object-fit:cover}
+.card .pic svg{width:70%}.card .pic{overflow:hidden}.card .pic,.qimg{position:relative}.card .pic img,.qimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#15111f}
 .card h3{font-size:24px}
 .card .meta{font-size:14px;opacity:.75}
 .card .row{display:flex;gap:8px;align-items:center;margin-top:auto}
