@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tnhlicqnipossmezviak.supabase.co; connect-src https://tnhlicqnipossmezviak.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FLSHOP</title>
 <link rel="icon" href="data:image/svg+xml,<svg viewBox='0 0 48 48'><rect width='48' height='48' rx='12' fill='%237c3aed'/><path d='M14 34l5-20h14l-1 4h-9.5l-1 4H29l-1 4h-7.5l-2 8z' fill='%23fff'/><path d='M27 34l5-20h4l-4 16h7l-1 4z' fill='%23fff' opacity='.85'/><path d='M6 20h6M4 26h7M7 32h4' stroke='%23c084fc' stroke-width='2' stroke-linecap='round'/></svg>">
@@ -260,7 +262,7 @@ dialog::backdrop{background:#0008}
 <button class="bar" id="bar">Voir mon panier <span id="bartotal">0 €</span></button>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script>
 {
 const ICON = {
@@ -364,7 +366,7 @@ const refresh = () => { cats = ['Tout', ...new Set(P.map(x => x.c))]; if (!cats.
 const load = async () => { if (!db) return;
  const {data, error} = await db.from('articles').select('*').order('created_at', {ascending: false});
  if (error) return toast('Articles indisponibles, réessaie plus tard');
- P.splice(0, P.length, ...data.map(x => ({...x, s: x.s?.length ? x.s : undefined}))); refresh(); };
+ P.splice(0, P.length, ...data.map(x => ({...x, id: esc(x.id), n: esc(x.n), c: esc(x.c), d: esc(x.d || ''), img: encodeURI(x.img), s: x.s?.length ? x.s.map(esc) : undefined}))); refresh(); };
 let unlocked = false;
 const unlock = () => { unlocked = true; $('admlock').hidden = true; $('admbody').hidden = false; $('admgo').textContent = 'Ajouter au site'; refresh(); };
 $('dadd').onclick = e => { e.preventDefault(); menu(false); $('admopen').click(); };
@@ -389,8 +391,8 @@ $('admf').onsubmit = async e => {
   const up = await db.storage.from('photos').upload(id + '.jpg', blob, {contentType: 'image/jpeg'});
   if (up.error) throw new Error('Envoi de la photo impossible');
   const img = db.storage.from('photos').getPublicUrl(id + '.jpg').data.publicUrl;
-  const s = $('adms').value.split(',').map(t => esc(t.trim())).filter(Boolean);
-  const {error} = await db.from('articles').insert({id, n: esc(n), c: esc($('admc').value), p, s, d: esc($('admd').value.trim()), img});
+  const s = $('adms').value.split(',').map(t => t.trim()).filter(Boolean);
+  const {error} = await db.from('articles').insert({id, n, c: $('admc').value, p, s, d: $('admd').value.trim(), img});
   if (error) { await db.storage.from('photos').remove([id + '.jpg']); throw new Error('Enregistrement impossible'); }
   $('admf').reset(); $('adms').value = 'XS, S, M, L, XL'; toast(n + ' ajouté, visible par tous'); await load();
  } catch (err) { toast(err.message || 'Erreur, réessaie'); }
