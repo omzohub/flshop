@@ -154,6 +154,11 @@ dialog::backdrop{background:#0008}
 .act{display:grid;gap:10px}
 .act button,.act a{background:var(--cta);color:#fff;border:0;font-weight:800;text-align:center;text-decoration:none;display:grid;place-items:center;min-height:48px;border-radius:999px}
 .act .ghost{background:var(--soft);color:var(--ink)}
+.admlink{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;opacity:.6;cursor:pointer;min-height:36px}
+#admf label{display:grid;gap:6px;margin:0 0 12px;font-weight:700;font-size:14px}
+#admf input,#admf select{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit}
+#admf input[type=file]{padding:10px}
+#admlist .line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:600;opacity:0;transition:.3s;pointer-events:none}
 .toast.on{opacity:1}
 .bar{display:none}.bar.hide{opacity:0;pointer-events:none}
@@ -218,7 +223,22 @@ dialog::backdrop{background:#0008}
 <div><span class="logo"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M14 34l5-20h14l-1 4h-9.5l-1 4H29l-1 4h-7.5l-2 8z" fill="#fff"/><path d="M27 34l5-20h4l-4 16h7l-1 4z" fill="#fff" opacity=".85"/><path d="M6 20h6M4 26h7M7 32h4" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/></svg>FLSHOP</span><p>Équipé pour l'élite. Vêtements running, commande directe sur Snapchat.</p></div>
 <div><b>Boutique</b><div id="flinks"></div></div>
 <div><b>Contact</b><a href="https://www.snapchat.com/add/fl.shop91">Snapchat : fl.shop91</a><a href="#infos">Guide des tailles</a><a href="#commander">Comment commander</a></div>
-</div><div class="wrap copy">© 2026 FLSHOP</div></footer>
+</div><div class="wrap copy">© 2026 FLSHOP · <button class="admlink" id="admopen">Espace vendeur</button></div></footer>
+<dialog id="adm"><form class="dl" id="admf">
+<h2>Ajouter un article</h2>
+<p class="meta">Les articles ajoutés ici restent sur ce téléphone uniquement.</p>
+<div id="admlock"><label>Mot de passe<input type="password" id="admpw" autocomplete="off"></label></div>
+<div id="admbody" hidden>
+<label>Photo<input type="file" id="admimg" accept="image/*"></label>
+<label>Nom<input id="admn" maxlength="60"></label>
+<label>Catégorie<select id="admc"><option>Hauts</option><option>T-shirts</option><option>Pantalons</option><option>Shorts</option><option>Ensembles</option><option>Vestes</option><option>Accessoires</option></select></label>
+<label>Prix (€)<input id="admp" type="number" min="1" inputmode="decimal"></label>
+<label>Tailles<input id="adms" value="XS, S, M, L, XL"></label>
+<label>Description<input id="admd" maxlength="120"></label>
+<div id="admlist"></div>
+</div>
+<div class="act"><button id="admgo">Valider</button><button type="button" class="ghost" id="admx">Fermer</button></div>
+</form></dialog>
 <dialog id="qv"><div id="qvb"></div></dialog>
 
 <dialog id="cart"><div class="dl">
@@ -257,7 +277,7 @@ const P = [
 ];
 const $ = id => document.getElementById(id);
 const eur = n => n + ' €';
-const cats = ['Tout', ...new Set(P.map(x => x.c))];
+let cats = ['Tout', ...new Set(P.map(x => x.c))];
 let cat = 'Tout', cart = [], q = '', pick = {};
 const size = x => pick[x.id] || (x.s ? x.s[0] : 'M');
 
@@ -334,6 +354,34 @@ const io=new IntersectionObserver(es=>es.forEach(en=>en.isIntersecting&&(en.targ
 new MutationObserver(()=>document.querySelectorAll('.card:not(.reveal)').forEach(c=>{c.classList.add('reveal');io.observe(c);})).observe($('grid'),{childList:true});
 $('flinks').innerHTML=cats.filter(c=>c!=='Tout').map(c=>`<a href="#boutique" data-c="${c}">${c}</a>`).join('');
 $('flinks').addEventListener('click',e=>{const c=e.target.dataset.c;if(c){cat=c;drawFilters();drawGrid();}});
+
+// Seller space: local to this device only (user's choice). shortcut: password is visible in the page source, it is not real protection; needs a backend to secure.
+const ADM_PW = 'flshop91', KEY = 'flshop-extra';
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let extra = []; try { extra = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+const refresh = () => { cats = ['Tout', ...new Set(P.map(x => x.c))]; drawFilters(); drawGrid(); $('flinks').innerHTML = cats.filter(c => c !== 'Tout').map(c => `<a href="#boutique" data-c="${c}">${c}</a>`).join('');
+ $('admlist').innerHTML = extra.map(x => `<div class="line"><span>${x.n} · ${eur(x.p)}</span><button type="button" class="q" data-del="${x.id}" aria-label="Supprimer ${x.n}">✕</button></div>`).join(''); };
+P.push(...extra);
+let unlocked = false;
+$('admopen').onclick = () => { $('adm').showModal(); (unlocked ? $('admn') : $('admpw')).focus(); };
+$('admx').onclick = () => $('adm').close();
+const shrink = file => new Promise((ok, ko) => { const r = new FileReader(); r.onerror = ko; r.onload = () => { const im = new Image(); im.onerror = ko; im.onload = () => {
+ const k = Math.min(1, 700 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
+ c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .8)); }; im.src = r.result; }; r.readAsDataURL(file); });
+$('admf').onsubmit = async e => {
+ e.preventDefault();
+ if (!unlocked) { if ($('admpw').value !== ADM_PW) return toast('Mot de passe incorrect'); unlocked = true; $('admlock').hidden = true; $('admbody').hidden = false; $('admgo').textContent = 'Ajouter au site'; refresh(); return $('admn').focus(); }
+ const f = $('admimg').files[0], n = $('admn').value.trim(), p = +$('admp').value;
+ if (!f || !n || !(p > 0)) return toast('Photo, nom et prix obligatoires');
+ let img; try { img = await shrink(f); } catch { return toast('Photo illisible'); }
+ const s = $('adms').value.split(',').map(t => t.trim()).filter(Boolean).map(esc);
+ const x = {id: 'x' + Date.now(), n: esc(n), c: esc($('admc').value), img, p, d: esc($('admd').value.trim()), s: s.length ? s : undefined};
+ try { localStorage.setItem(KEY, JSON.stringify([...extra, x])); } catch { return toast('Plus de place sur ce téléphone, supprime un article'); }
+ extra.push(x); P.push(x); refresh(); $('admf').reset(); $('adms').value = 'XS, S, M, L, XL'; toast(n + ' ajouté au site');
+};
+$('admlist').addEventListener('click', e => { const id = e.target.dataset.del; if (!id) return;
+ extra = extra.filter(x => x.id !== id); P.splice(P.findIndex(x => x.id === id), 1); localStorage.setItem(KEY, JSON.stringify(extra)); refresh(); });
+refresh();
 const PAYPAL = ''; // shortcut: PayPal.me username of the seller, empty hides PayPal until it is set
 if (!PAYPAL) { $('pay-pp').disabled = true; $('pay-pp').nextElementSibling.querySelector('small').textContent = 'Bientôt disponible'; }
 const orderText = () => 'Commande FLSHOP :\n' + cart.map(l => `- ${l.q} x ${l.n} (${l.s}) : ${eur(l.p * l.q)}`).join('\n') + '\nTotal : ' + $('total').textContent;
